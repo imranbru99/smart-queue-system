@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+}
+
+enum TicketStatus {
+  WAITING
+  SERVING
+  DONE
+  SKIPPED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(MANAGER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tickets      Ticket[] @relation("ServedBy")
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  description String?
+  color       String   @default("#0f766e")
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tickets     Ticket[]
+}
+
+model Ticket {
+  id          String       @id @default(cuid())
+  number      Int
+  displayCode String
+  dayKey      String
+  status      TicketStatus @default(WAITING)
+  categoryId  String
+  category    Category     @relation(fields: [categoryId], references: [id])
+  servedById  String?
+  servedBy    User?        @relation("ServedBy", fields: [servedById], references: [id])
+  createdAt   DateTime     @default(now())
+  calledAt    DateTime?
+  completedAt DateTime?
+
+  @@unique([categoryId, dayKey, number])
+  @@index([status, createdAt])
+  @@index([dayKey, status])
+  @@index([createdAt])
+}
